@@ -2820,7 +2820,15 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   arch?: typeof BuildArch.Type,
 ) {
   const buildConfig: Record<string, unknown> = {
-    afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
+    // shortcut: Windows preview has no prepared bytecode; restore it when the file budget accounts for the cache.
+    ...(platform === "win"
+      ? {}
+      : {
+          afterPack: (yield* Path.Path).join(
+            yield* RepoRoot,
+            "scripts/prepare-server-compile-cache.cjs",
+          ),
+        }),
     appId: platform === "win" ? "dev.workflowpreview.unofficial" : DESKTOP_APP_ID,
     productName: resolveDesktopProductName(version),
     artifactName: "Workflow-Preview-Unofficial-${version}-${arch}.${ext}",

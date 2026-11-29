@@ -571,6 +571,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.equal(preview.productName, "Workflow Preview Unofficial");
       assert.isNull(preview.publish);
       assert.notProperty(preview.nsis as Record<string, unknown>, "include");
+      assert.notProperty(preview, "afterPack");
     }),
   );
 
