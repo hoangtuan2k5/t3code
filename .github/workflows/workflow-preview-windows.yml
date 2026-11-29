@@ -15,7 +15,8 @@ jobs:
       - name: Check out preview source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          fetch-depth: 2
+          # shortcut: the feature must be within 20 commits, fetch full history if this branch grows further.
+          fetch-depth: 20
           sparse-checkout: |
             /*
             !/.repos/
@@ -46,13 +47,29 @@ jobs:
         shell: pwsh
         run: |
           vp run dist:desktop:artifact --platform win --target nsis --arch x64 --build-version 0.1.13-pr.1 --keep-stage --output-dir "$env:RUNNER_TEMP\workflow-preview"
-          if ($LASTEXITCODE -ne 0) { throw 'Desktop build failed.' }
+          if ($LASTEXITCODE -ne 0) {
+            $stages = @(Get-ChildItem "$env:TEMP\t3code-desktop-win-stage-*" -Directory)
+            foreach ($stage in $stages) {
+              $unpacked = Join-Path $stage.FullName 'app\dist\win-unpacked'
+              if (Test-Path $unpacked) {
+                Write-Host 'Files in the unpacked Windows payload:'
+                Get-ChildItem $unpacked -File -Recurse | ForEach-Object {
+                  [IO.Path]::GetRelativePath($unpacked, $_.FullName)
+                }
+              }
+            }
+            throw 'Desktop build failed.'
+          }
       - name: Smoke-test the packaged application
         shell: pwsh
         run: |
           $stages = @(Get-ChildItem "$env:TEMP\t3code-desktop-win-stage-*" -Directory)
           if ($stages.Count -ne 1) { throw "Expected one desktop stage; found $($stages.Count)." }
-          $app = Join-Path $stages[0].FullName 'app\dist\win-unpacked\Workflow Preview (Unofficial).exe'
+          $package = Get-Content (Join-Path $stages[0].FullName 'app\package.json') -Raw | ConvertFrom-Json
+          if ($package.name -ne 'workflow-preview-unofficial' -or $package.build.appId -ne 'dev.workflowpreview.unofficial') {
+            throw 'The preview installer package name or app ID is not isolated.'
+          }
+          $app = Join-Path $stages[0].FullName 'app\dist\win-unpacked\Workflow Preview Unofficial.exe'
           if (!(Test-Path $app)) { throw 'The unpacked preview application is missing.' }
           $dataDir = Join-Path $env:USERPROFILE '.workflow-preview-unofficial\userdata'
           New-Item -ItemType Directory -Force $dataDir | Out-Null
