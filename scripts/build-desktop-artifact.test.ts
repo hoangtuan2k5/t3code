@@ -556,6 +556,24 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
+  it.effect("uses a separate Windows installer identity for the unofficial preview", () =>
+    Effect.gen(function* () {
+      const preview = yield* createBuildConfig(
+        "win",
+        "nsis",
+        "0.1.13-pr.1",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      assert.equal(preview.appId, "dev.workflowpreview.unofficial");
+      assert.equal(preview.productName, "Workflow Preview (Unofficial)");
+      assert.isNull(preview.publish);
+      assert.notProperty(preview.nsis as Record<string, unknown>, "include");
+    }),
+  );
+
   it.effect("names the Electron window class in the Linux desktop entry", () =>
     Effect.gen(function* () {
       const linux = yield* createBuildConfig(

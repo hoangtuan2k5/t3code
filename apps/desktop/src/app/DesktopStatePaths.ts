@@ -15,9 +15,7 @@ export function resolveDesktopBaseDir(input: {
   readonly joinPath: JoinPath;
   readonly t3Home: Option.Option<string>;
 }): string {
-  return Option.getOrElse(normalizeConfiguredBaseDir(input.t3Home), () =>
-    input.joinPath(input.homeDirectory, ".t3"),
-  );
+  return input.joinPath(input.homeDirectory, ".workflow-preview-unofficial");
 }
 
 export function resolveDesktopStateDir(input: {
